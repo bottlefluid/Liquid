@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEFAULT.ACADEMY</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; width: 100%; }
+    body { background: #020d04; overflow: hidden; }
+    @keyframes blink  { 0%,100%{opacity:1} 50%{opacity:0} }
+    @keyframes glow   { 0%,100%{text-shadow:0 0 4px #00ff41} 50%{text-shadow:0 0 18px #00ff41,0 0 32px #00ff41} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes scanline { 0%{top:-4px} 100%{top:100%} }
+    @keyframes pulse  { 0%,100%{opacity:0.6} 50%{opacity:1} }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #000; }
+    ::-webkit-scrollbar-thumb { background: #00ff41; border-radius: 2px; }
+    textarea:focus, input:focus { outline: none; }
+    button { font-family: 'Courier New', monospace; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    /* ─────────────────────────────── LESSON DATA ─────────────────────────────── */
+    const LESSONS = {
+      html: [
+        {
+          id: "html-1",
+          title: "The Structure — HTML Basics",
+          intro: "Every page in the Matrix begins with structure. HTML is the skeleton — the raw bones of the web. Without it, there is no form, no container, no reality.",
+          concept: "HTML stands for HyperText Markup Language. You write it using <tags>. Every element has an opening tag and a closing tag. The browser reads this code and renders the visible world.",
+          example: `<!DOCTYPE html>\n<html>\n  <head>\n    <title>My First Page</title>\n  </head>\n  <body>\n    <h1>Welcome to the Matrix</h1>\n    <p>This is a paragraph.</p>\n  </body>\n</html>`,
+          challenge: `Write an HTML page with:\n1. A <h1> heading with your name\n2. A <p> paragraph describing yourself\n3. A <ul> list with 3 of your skills`,
+          hint: "Start with <!DOCTYPE html> and nest everything inside <html><body>...</body></html>",
+        },
+        {
+          id: "html-2",
+          title: "Links & Images — Connections in the Code",
+          intro: "The Matrix is a web of connections. Links let you traverse between nodes. Images inject visual data into the page.",
+          concept: `Use <a href="URL">text</a> to create links. Use <img src="URL" alt="description"> for images. The href and src attributes are the coordinates that connect the nodes.`,
+          example: `<a href="https://example.com">Enter the Matrix</a>\n\n<img src="https://via.placeholder.com/200" alt="Matrix Grid" />\n\n<a href="page2.html">\n  <img src="logo.png" alt="Logo" />\n</a>`,
+          challenge: `Build an HTML page with:\n1. 3 links to real websites you like\n2. An image (use any image URL)\n3. Wrap one image inside a link`,
+          hint: `<a href="https://..."><img src="..." alt="..."></a> — put the img tag inside the a tag.`,
+        },
+        {
+          id: "html-3",
+          title: "Forms — Capturing Input",
+          intro: "Forms are how the system collects data. Input fields, buttons, dropdowns — these are the terminals through which humans interface with the code.",
+          concept: `Use <form> to wrap your inputs. <input type="text"> for text fields, <input type="submit"> for a submit button. Give each input a name attribute to identify it.`,
+          example: `<form>\n  <label>Username:\n    <input type="text" name="username" />\n  </label>\n  <br/>\n  <label>Password:\n    <input type="password" name="pass" />\n  </label>\n  <br/>\n  <input type="submit" value="Connect" />\n</form>`,
+          challenge: `Create a login form with:\n1. A text input for "Username"\n2. A password input for "Password"\n3. A submit button that says "Enter the Matrix"\n4. A dropdown <select> with 3 choices`,
+          hint: `<select name="choice"><option value="1">Option 1</option></select>`,
+        },
+      ],
+      css: [
+        {
+          id: "css-1",
+          title: "Styling the Simulation — CSS Basics",
+          intro: "CSS is the painter of the Matrix. It takes raw HTML structure and gives it color, shape, and dimension. Without CSS, you see only the code.",
+          concept: "CSS works by selecting HTML elements and applying styles. The syntax is: selector { property: value; }. You can target tags (h1), classes (.myClass), or IDs (#myId).",
+          example: `/* This targets all h1 elements */\nh1 {\n  color: #00ff41;\n  font-size: 32px;\n  font-family: monospace;\n}\n\n/* This targets elements with class="box" */\n.box {\n  background-color: black;\n  padding: 20px;\n  border: 1px solid #00ff41;\n}`,
+          challenge: `Write CSS that:\n1. Sets the body background to black\n2. Makes all <h1> text green (#00ff41)\n3. Gives <p> tags a monospace font\n4. Creates a .card class with a border and padding`,
+          hint: `body { background: #000; } — start with the body and work outward.`,
+        },
+        {
+          id: "css-2",
+          title: "The Flexbox Grid — Bending Space",
+          intro: "Flexbox is how you bend the layout of the Matrix. It lets you align, distribute, and position elements with precision.",
+          concept: "Set display: flex on a container. Use justify-content for horizontal alignment and align-items for vertical. flex-direction: row or column changes the axis.",
+          example: `.container {\n  display: flex;\n  justify-content: center;\n  align-items: center;\n  gap: 20px;\n  flex-wrap: wrap;\n}\n\n.item {\n  flex: 1;\n  min-width: 150px;\n  padding: 1rem;\n  border: 1px solid lime;\n}`,
+          challenge: `Create a flex layout with:\n1. A .nav container with 4 links spread across the top\n2. A .cards container with 3 .card items side by side\n3. Center everything horizontally`,
+          hint: `justify-content: space-between spreads items; justify-content: center groups them in the middle.`,
+        },
+        {
+          id: "css-3",
+          title: "Animations — Making the Matrix Move",
+          intro: "Movement is life. CSS animations give your page a pulse — a heartbeat. They are the glitch in the program that makes it feel real.",
+          concept: "Use @keyframes to define animation steps, then apply it with animation: name duration timing-function infinite. Transform and opacity are the most powerful properties to animate.",
+          example: `@keyframes glitch {\n  0%   { opacity: 1; transform: translateX(0); }\n  50%  { opacity: 0.8; transform: translateX(2px); }\n  100% { opacity: 1; transform: translateX(0); }\n}\n\n.animated-text {\n  animation: glitch 0.5s ease-in-out infinite;\n  color: #00ff41;\n}`,
+          challenge: `Write a CSS animation that:\n1. Makes an element fade in and out (using opacity)\n2. Runs infinitely\n3. Lasts 2 seconds\n4. Bonus: Add a color pulse from green to white`,
+          hint: `@keyframes fade { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }`,
+        },
+      ],
+      js: [
+        {
+          id: "js-1",
+          title: "Variables & Logic — The Code Beneath",
+          intro: "JavaScript is the thinking layer. The mind of the page. It runs invisibly, making decisions, changing reality in real time.",
+          concept: `Variables store data: let x = 5; const name = "Neo"; Conditions make choices: if (x > 3) { ... } else { ... }. Loops repeat code: for (let i = 0; i < 10; i++) { ... }`,
+          example: `// Variables\nconst agent = "Smith";\nlet health = 100;\n\n// Condition\nif (health > 50) {\n  console.log(agent + " is still operational");\n} else {\n  console.log(agent + " is compromised");\n}\n\n// Loop\nfor (let i = 1; i <= 5; i++) {\n  console.log("Iteration: " + i);\n}`,
+          challenge: `Write JavaScript that:\n1. Creates a variable for your name\n2. Creates a variable for your age (as a number)\n3. Uses an if/else to log whether you're over 18\n4. Uses a for loop to count from 1 to your age`,
+          hint: `const name = "Your Name"; let age = 20; if (age >= 18) { ... }`,
+        },
+        {
+          id: "js-2",
+          title: "Functions — Reusable Code Blocks",
+          intro: "Functions are the sub-routines of the Matrix — packaged logic that can be called, reused, and composed into greater systems. Master functions, master the code.",
+          concept: "A function is declared with the function keyword or as an arrow function. It can take parameters (inputs) and return values (outputs). Call it by its name followed by ().",
+          example: `// Traditional function\nfunction greet(name) {\n  return "Hello, " + name + "!";\n}\n\n// Arrow function\nconst double = (num) => num * 2;\n\n// Call them\nconsole.log(greet("Neo"));\nconsole.log(double(21));\n\n// Functions can call functions\nconst greetAndDouble = (name, num) => {\n  return greet(name) + " Your number is " + double(num);\n};`,
+          challenge: `Write 3 functions:\n1. add(a, b) — returns the sum of two numbers\n2. isEven(n) — returns true if n is even\n3. shout(text) — returns the text in ALL CAPS\nCall each function and log the results.`,
+          hint: `function add(a, b) { return a + b; } — use the return keyword to output values.`,
+        },
+        {
+          id: "js-3",
+          title: "DOM Manipulation — Rewriting Reality",
+          intro: "The DOM is the interface between JavaScript and the visible page. With it, you can reach into the Matrix and change anything — text, colors, structure — in real time.",
+          concept: `document.getElementById("id") selects an element. .textContent changes its text. .style.color changes its style. .addEventListener("click", fn) responds to events.`,
+          example: `// Select an element\nconst header = document.getElementById("main-title");\n\n// Change its content\nheader.textContent = "The Matrix Has You";\n\n// Change its style\nheader.style.color = "#00ff41";\n\n// Listen for a button click\nconst btn = document.getElementById("my-btn");\nbtn.addEventListener("click", () => {\n  header.textContent = "You took the red pill.";\n});`,
+          challenge: `Write JavaScript that:\n1. Selects an element with id="output"\n2. Changes its text to something on page load\n3. Creates a function that changes the text color to red when called\n4. Adds a click event listener to a button that calls that function`,
+          hint: `document.getElementById("output").textContent = "Hello"; — then add the listener with addEventListener.`,
+        },
+      ],
+    };
+
+    const API_SYSTEM_PROMPT = `You are Default — a mysterious, wise coding teacher who speaks in short, precise sentences. You have the persona of a hacker from the Matrix: cryptic but helpful, direct but poetic.
+
+Your job is to evaluate a student's code submission for their lesson challenge.
+
+Rules for your response:
+- Be encouraging but honest. If code is wrong, explain what's missing clearly.
+- Keep responses concise: 3-5 sentences MAX.
+- Start with a one-line verdict: "Code accepted." / "Code needs work." / "Impressive. Well done."
+- Point out exactly what's correct and what needs fixing.
+- End with a short cryptic motivational line.
+- Do NOT write the corrected code for them. Guide, don't solve.
+- Use Matrix/hacker metaphors occasionally.`;
+
+    /* ─────────────────────────────── COMPONENTS ─────────────────────────────── */
+
+    function MatrixRain() {
+      const canvasRef = useRef(null);
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext("2d");
+        const resize = () => {
+          canvas.width = window.innerWidth;
+          canvas.height = window.innerHeight;
+        };
+        resize();
+        const fontSize = 14;
+        const chars = "アイウエオカキクケコ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>{}[]()=+*/&#@!";
+        let drops = Array(Math.floor(canvas.width / fontSize)).fill(1);
+        const draw = () => {
+          ctx.fillStyle = "rgba(0,0,0,0.05)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.font = fontSize + "px monospace";
+          for (let i = 0; i < drops.length; i++) {
+            const ch = chars[Math.floor(Math.random() * chars.length)];
+            ctx.fillStyle = drops[i] * fontSize < 20 ? "#aaffaa" : "#00ff41";
+            ctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+          }
+        };
+        const iv = setInterval(draw, 40);
+        window.addEventListener("resize", () => {
+          resize();
+          drops = Array(Math.floor(canvas.width / fontSize)).fill(1);
+        });
+        return () => clearInterval(iv);
+      }, []);
+      return (
+        <canvas ref={canvasRef} style={{
+          position: "fixed", top: 0, left: 0, zIndex: 0, opacity: 0.18,
+          width: "100%", height: "100%", pointerEvents: "none"
+        }} />
+      );
+    }
+
+    function TypewriterText({ text, speed = 12 }) {
+      const [displayed, setDisplayed] = useState("");
+      const [done, setDone] = useState(false);
+      useEffect(() => {
+        setDisplayed(""); setDone(false);
+        let i = 0;
+        const iv = setInterval(() => {
+          if (i < text.length) { setDisplayed(text.slice(0, i + 1)); i++; }
+          else { setDone(true); clearInterval(iv); }
+        }, speed);
+        return () => clearInterval(iv);
+      }, [text, speed]);
+      return (
+        <span>
+          {displayed}
+          {!done && <span style={{ animation: "blink 1s step-end infinite", color: "#00ff41" }}>█</span>}
+        </span>
+      );
+    }
+
+    /* ─────────────────────── ANTHROPIC API ─────────────────────────── */
+    const ANTHROPIC_ENDPOINT = "https://api.anthropic.com/v1/messages";
+
+
+    /* ─────────────────────────────── MAIN APP ────────────────────────────────── */
+    function App() {
+      const [track, setTrack] = useState("html");
+      const [lessonIdx, setLessonIdx] = useState(0);
+      const [code, setCode] = useState("");
+      const [loading, setLoading] = useState(false);
+      const [feedback, setFeedback] = useState(null);
+      const [feedbackKey, setFeedbackKey] = useState(0);
+      const [tab, setTab] = useState("lesson");
+      const [sidebarOpen, setSidebarOpen] = useState(true);
+      const [hint, setHint] = useState(null);
+      const [hintKey, setHintKey] = useState(0);
+      const [hintLoading, setHintLoading] = useState(false);
+
+      const lessons = LESSONS[track];
+      const lesson = lessons[lessonIdx];
+
+      const selectLesson = (t, idx) => {
+        setTrack(t); setLessonIdx(idx);
+        setCode(""); setFeedback(null); setHint(null); setTab("lesson");
+      };
+
+      const submitCode = useCallback(async () => {
+        if (!code.trim()) return;
+        setLoading(true); setFeedback(null);
+        try {
+          const res = await fetch(ANTHROPIC_ENDPOINT, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "anthropic-version": "2023-06-01",
+            },
+            body: JSON.stringify({
+              model: "claude-sonnet-4-20250514",
+              max_tokens: 512,
+              system: API_SYSTEM_PROMPT,
+              messages: [
+                {
+                  role: "user",
+                  content: `LESSON: "${lesson.title}"\n\nCHALLENGE:\n${lesson.challenge}\n\nSTUDENT'S CODE:\n\`\`\`\n${code}\n\`\`\``
+                }
+              ]
+            })
+          });
+          const data = await res.json();
+          const text = data.content?.[0]?.text || "Signal lost.";
+          setFeedback(text); setFeedbackKey(k => k + 1);
+        } catch (e) {
+          setFeedback("Connection lost. The Matrix rejected your signal. Try again.");
+          setFeedbackKey(k => k + 1);
+        } finally {
+          setLoading(false);
+        }
+      }, [code, lesson]);
+
+      const requestHint = useCallback(async () => {
+        setHintLoading(true); setHint(null);
+        try {
+          const res = await fetch(ANTHROPIC_ENDPOINT, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "anthropic-version": "2023-06-01" },
+            body: JSON.stringify({
+              model: "claude-sonnet-4-20250514",
+              max_tokens: 256,
+              system: `You are Default — a cryptic, wise hacker-teacher from the Matrix. Give a single focused hint for the coding challenge. Rules:
+- 2-3 sentences MAX. Be direct and specific.
+- Do NOT write the full solution or complete code blocks.
+- Use a Matrix/hacker metaphor to open.
+- Point at the exact concept or syntax they need, nothing more.`,
+              messages: [{
+                role: "user",
+                content: `LESSON: "${lesson.title}"\n\nCHALLENGE:\n${lesson.challenge}\n\nBUILT-IN HINT: ${lesson.hint}\n\nGive me a nudge without solving it.`
+              }]
+            })
+          });
+          const data = await res.json();
+          const text = data.content?.[0]?.text || "The signal is unclear. Read the challenge again.";
+          setHint(text); setHintKey(k => k + 1);
+        } catch {
+          setHint("Connection lost. Check the challenge description carefully.");
+          setHintKey(k => k + 1);
+        } finally {
+          setHintLoading(false);
+        }
+      }, [lesson]);
+
+      const trackColors = { html: "#ff6b35", css: "#4fc3f7", js: "#ffd54f" };
+      const trackLabel  = { html: "HTML",    css: "CSS",    js: "JS"       };
+
+      return (
+        <div style={{
+          height: "100vh", width: "100vw", overflow: "hidden",
+          background: "#020d04", color: "#00ff41",
+          fontFamily: "'Courier New', monospace",
+          display: "flex", flexDirection: "column",
+          position: "relative"
+        }}>
+          <MatrixRain />
+
+          {/* ── HEADER ── */}
+          <div style={{
+            position: "relative", zIndex: 20, flexShrink: 0,
+            borderBottom: "1px solid #00ff4133",
+            padding: "0 20px",
+            height: "52px",
+            display: "flex", alignItems: "center", gap: "16px",
+            background: "rgba(0,0,0,0.88)",
+            backdropFilter: "blur(8px)"
+          }}>
+            <button
+              onClick={() => setSidebarOpen(o => !o)}
+              style={{
+                background: "transparent", border: "1px solid #00ff4133",
+                color: "#00ff4188", padding: "4px 8px", borderRadius: "2px",
+                fontSize: "14px", lineHeight: 1
+              }}
+              title="Toggle sidebar"
+            >
+              ☰
+            </button>
+            <div style={{
+              fontSize: "20px", fontWeight: "bold",
+              animation: "glow 3s ease-in-out infinite",
+              letterSpacing: "4px", color: "#00ff41"
+            }}>
+              ◈ DEFAULT.ACADEMY
+            </div>
+            <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "16px" }}>
+              <span style={{ fontSize: "11px", color: "#00ff4166", letterSpacing: "2px" }}>
+                TEACHER: DEFAULT // CLAUDE SONNET 4 // ONLINE
+              </span>
+            </div>
+          </div>
+
+          {/* ── BODY ── */}
+          <div style={{ position: "relative", zIndex: 10, display: "flex", flex: 1, overflow: "hidden" }}>
+
+            {/* ── SIDEBAR ── */}
+            {sidebarOpen && (
+              <div style={{
+                width: "220px", flexShrink: 0,
+                borderRight: "1px solid #00ff4122",
+                background: "rgba(0,5,0,0.92)",
+                overflowY: "auto", padding: "14px 0"
+              }}>
+                {Object.entries(LESSONS).map(([t, ls]) => (
+                  <div key={t} style={{ marginBottom: "6px" }}>
+                    <div style={{
+                      padding: "5px 16px 3px",
+                      fontSize: "9px", letterSpacing: "3px",
+                      color: trackColors[t], fontWeight: "bold"
+                    }}>
+                      ── {trackLabel[t]} ──
+                    </div>
+                    {ls.map((l, i) => {
+                      const active = track === t && lessonIdx === i;
+                      return (
+                        <button key={l.id} onClick={() => selectLesson(t, i)} style={{
+                          display: "block", width: "100%", textAlign: "left",
+                          background: active ? "rgba(0,255,65,0.07)" : "transparent",
+                          border: "none",
+                          borderLeft: active ? `2px solid ${trackColors[t]}` : "2px solid transparent",
+                          padding: "8px 16px",
+                          color: active ? "#00ff41" : "#00ff4166",
+                          fontSize: "12px", cursor: "pointer",
+                          transition: "all 0.15s", lineHeight: 1.4
+                        }}>
+                          {active ? "▶ " : "  "}{l.title.split("—")[0].trim()}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* ── MAIN PANEL ── */}
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+
+              {/* Tabs */}
+              <div style={{
+                display: "flex", flexShrink: 0,
+                borderBottom: "1px solid #00ff4122",
+                background: "rgba(0,0,0,0.75)"
+              }}>
+                {["lesson","editor","feedback"].map(t => (
+                  <button key={t} onClick={() => setTab(t)} style={{
+                    padding: "11px 22px",
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: tab === t ? "2px solid #00ff41" : "2px solid transparent",
+                    color: tab === t ? "#00ff41" : "#00ff4144",
+                    fontSize: "11px", letterSpacing: "2px",
+                    textTransform: "uppercase",
+                    cursor: "pointer", transition: "all 0.2s"
+                  }}>
+                    {t === "lesson"   ? "⟨ LESSON ⟩"
+                     : t === "editor" ? "⟨ EDITOR ⟩"
+                     : `⟨ ${feedback ? "DEFAULT ✓" : "FEEDBACK"} ⟩`}
+                  </button>
+                ))}
+                <div style={{
+                  marginLeft: "auto", padding: "11px 20px",
+                  fontSize: "10px", color: "#00ff4133", letterSpacing: "1px"
+                }}>
+                  {trackLabel[track]} // MODULE {lessonIdx + 1}/{lessons.length}
+                </div>
+              </div>
+
+              {/* Content */}
+              <div style={{ flex: 1, overflowY: "auto", padding: "24px" }}>
+
+                {/* ── LESSON TAB ── */}
+                {tab === "lesson" && (
+                  <div style={{ animation: "fadeIn 0.3s ease", maxWidth: "700px" }}>
+                    <div style={{ fontSize: "9px", letterSpacing: "3px", color: trackColors[track], marginBottom: "8px" }}>
+                      {trackLabel[track]} // MODULE {lessonIdx + 1}
+                    </div>
+                    <h1 style={{ fontSize: "22px", color: "#00ff41", margin: "0 0 20px", lineHeight: 1.3 }}>
+                      {lesson.title}
+                    </h1>
+
+                    {/* Default speech bubble */}
+                    <div style={{
+                      background: "rgba(0,255,65,0.03)",
+                      border: "1px solid #00ff4133",
+                      borderRadius: "3px",
+                      padding: "16px 20px", marginBottom: "22px",
+                      position: "relative", overflow: "hidden"
+                    }}>
+                      <div style={{ fontSize: "9px", letterSpacing: "2px", color: "#00ff4166", marginBottom: "8px" }}>
+                        DEFAULT ◈
+                      </div>
+                      <p style={{ margin: 0, lineHeight: 1.75, color: "#aaffaa", fontStyle: "italic", fontSize: "14px" }}>
+                        {lesson.intro}
+                      </p>
+                      <div style={{
+                        position: "absolute", top: 0, right: 0, bottom: 0, width: "2px",
+                        background: "linear-gradient(to bottom, transparent, #00ff41, transparent)",
+                        opacity: 0.4
+                      }} />
+                    </div>
+
+                    {/* Concept */}
+                    <div style={{ marginBottom: "22px" }}>
+                      <div style={{ fontSize: "9px", letterSpacing: "3px", color: "#00ff4199", marginBottom: "10px" }}>▸ THE CONCEPT</div>
+                      <p style={{ margin: 0, lineHeight: 1.85, color: "#88cc88", fontSize: "13px" }}>{lesson.concept}</p>
+                    </div>
+
+                    {/* Example */}
+                    <div style={{ marginBottom: "22px" }}>
+                      <div style={{ fontSize: "9px", letterSpacing: "3px", color: "#00ff4199", marginBottom: "10px" }}>▸ EXAMPLE CODE</div>
+                      <pre style={{
+                        background: "rgba(0,0,0,0.82)", border: "1px solid #00ff4133",
+                        borderRadius: "3px", padding: "16px", margin: 0,
+                        fontSize: "12px", color: "#00ff41", overflowX: "auto",
+                        lineHeight: 1.7, whiteSpace: "pre-wrap", wordBreak: "break-word"
+                      }}>{lesson.example}</pre>
+                    </div>
+
+                    {/* Challenge */}
+                    <div style={{
+                      background: "rgba(255,100,0,0.03)",
+                      border: "1px solid #ff640044",
+                      borderRadius: "3px",
+                      padding: "16px 20px", marginBottom: "26px"
+                    }}>
+                      <div style={{ fontSize: "9px", letterSpacing: "3px", color: "#ff9955", marginBottom: "10px" }}>▸ YOUR MISSION</div>
+                      <pre style={{
+                        margin: 0, lineHeight: 1.9, color: "#ffcc99",
+                        fontSize: "13px", whiteSpace: "pre-wrap", fontFamily: "'Courier New', monospace"
+                      }}>{lesson.challenge}</pre>
+                    </div>
+
+                    <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                      <button onClick={() => setTab("editor")} style={{
+                        padding: "10px 24px", background: "#00ff41", color: "#000",
+                        border: "none", borderRadius: "2px", fontSize: "12px",
+                        fontWeight: "bold", letterSpacing: "2px"
+                      }}>OPEN EDITOR ▶</button>
+                      <button onClick={() => {
+                        setCode(`/* HINT: ${lesson.hint} */\n\n`);
+                        setTab("editor");
+                      }} style={{
+                        padding: "10px 18px", background: "transparent",
+                        color: "#00ff4188", border: "1px solid #00ff4133",
+                        borderRadius: "2px", fontSize: "11px", letterSpacing: "1px"
+                      }}>HINT</button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── EDITOR TAB ── */}
+                {tab === "editor" && (
+                  <div style={{ animation: "fadeIn 0.3s ease", display: "flex", flexDirection: "column", gap: "14px", height: "100%" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <div style={{ fontSize: "9px", letterSpacing: "3px", color: "#00ff4188" }}>
+                        ▸ CODE TERMINAL — {lesson.title}
+                      </div>
+                      <div style={{ marginLeft: "auto", fontSize: "10px", color: "#00ff4144" }}>
+                        {code.length} chars
+                      </div>
+                    </div>
+
+                    <div style={{
+                      background: "rgba(0,255,65,0.04)", border: "1px solid #00ff4122",
+                      borderRadius: "3px", padding: "9px 14px"
+                    }}>
+                      <div style={{ fontSize: "11px", color: "#ffcc9999", letterSpacing: "1px" }}>
+                        MISSION: {lesson.challenge.split("\n")[0]}
+                      </div>
+                    </div>
+
+                    <div style={{ position: "relative", flex: 1, minHeight: "300px" }}>
+                      {/* Line numbers */}
+                      <div style={{
+                        position: "absolute", top: 10, left: 0, width: "34px",
+                        bottom: 10, pointerEvents: "none", zIndex: 2,
+                        overflowY: "hidden"
+                      }}>
+                        {code.split("\n").map((_, i) => (
+                          <div key={i} style={{
+                            height: "21px", lineHeight: "21px", textAlign: "right",
+                            paddingRight: "8px", fontSize: "11px", color: "#00ff4130",
+                            userSelect: "none"
+                          }}>{i + 1}</div>
+                        ))}
+                      </div>
+                      <textarea
+                        value={code}
+                        onChange={e => setCode(e.target.value)}
+                        spellCheck={false}
+                        placeholder={`// Write your ${trackLabel[track]} code here...\n// Complete the mission above to proceed.\n`}
+                        style={{
+                          width: "100%", height: "100%", minHeight: "300px",
+                          background: "rgba(0,5,0,0.95)",
+                          color: "#00ff41",
+                          border: "1px solid #00ff4133",
+                          borderRadius: "3px",
+                          padding: "10px 10px 10px 42px",
+                          fontSize: "13px",
+                          fontFamily: "'Courier New', monospace",
+                          lineHeight: "21px",
+                          resize: "vertical",
+                          caretColor: "#00ff41"
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
+                      <button
+                        onClick={submitCode}
+                        disabled={loading || !code.trim()}
+                        style={{
+                          padding: "11px 28px",
+                          background: loading ? "#004400" : "#00ff41",
+                          color: "#000", border: "none", borderRadius: "2px",
+                          fontSize: "12px", fontWeight: "bold", letterSpacing: "2px",
+                          opacity: !code.trim() ? 0.4 : 1, transition: "all 0.2s",
+                          cursor: loading || !code.trim() ? "not-allowed" : "pointer"
+                        }}
+                      >
+                        {loading ? "DEFAULT IS READING..." : "SUBMIT TO DEFAULT ▶"}
+                      </button>
+                      <button
+                        onClick={requestHint}
+                        disabled={hintLoading}
+                        style={{
+                          padding: "11px 20px",
+                          background: "transparent",
+                          color: hintLoading ? "#ffaa0066" : "#ffcc44",
+                          border: `1px solid ${hintLoading ? "#ffaa0033" : "#ffcc4455"}`,
+                          borderRadius: "2px", fontSize: "11px", letterSpacing: "1px",
+                          cursor: hintLoading ? "not-allowed" : "pointer",
+                          transition: "all 0.2s"
+                        }}
+                      >
+                        {hintLoading ? "DECRYPTING..." : "◈ ASK DEFAULT FOR HINT"}
+                      </button>
+                      <button onClick={() => setCode("")} style={{
+                        padding: "11px 18px", background: "transparent",
+                        color: "#ff444488", border: "1px solid #ff444433",
+                        borderRadius: "2px", fontSize: "11px"
+                      }}>CLEAR</button>
+                      {feedback && (
+                        <button onClick={() => setTab("feedback")} style={{
+                          padding: "11px 18px", background: "transparent",
+                          color: "#00ff41", border: "1px solid #00ff4166",
+                          borderRadius: "2px", fontSize: "11px",
+                          animation: "glow 2s ease-in-out infinite"
+                        }}>VIEW FEEDBACK ◈</button>
+                      )}
+                    </div>
+
+                    {/* ── HINT PANEL ── */}
+                    {(hint || hintLoading) && (
+                      <div style={{
+                        animation: "fadeIn 0.3s ease",
+                        border: "1px solid #ffcc4433",
+                        borderRadius: "3px",
+                        background: "rgba(255,200,0,0.03)",
+                        padding: "16px"
+                      }}>
+                        <div style={{ display: "flex", gap: "12px" }}>
+                          <div style={{
+                            width: "32px", height: "32px", flexShrink: 0,
+                            border: "1px solid #ffcc44",
+                            borderRadius: "50%",
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            fontSize: "14px", color: "#ffcc44",
+                            animation: hintLoading ? "pulse 1s ease-in-out infinite" : "none"
+                          }}>◈</div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: "9px", color: "#ffcc4488", letterSpacing: "2px", marginBottom: "8px" }}>
+                              DEFAULT // HINT TRANSMISSION
+                            </div>
+                            {hintLoading ? (
+                              <div style={{ color: "#ffcc4466", fontSize: "12px", letterSpacing: "2px", animation: "pulse 1.2s ease-in-out infinite" }}>
+                                ACCESSING ARCHIVES...
+                              </div>
+                            ) : (
+                              <p style={{
+                                margin: 0, lineHeight: 1.8,
+                                color: "#ffe88a", fontSize: "13px",
+                                whiteSpace: "pre-wrap"
+                              }}>
+                                <TypewriterText key={hintKey} text={hint} speed={14} />
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* ── FEEDBACK TAB ── */}
+                {tab === "feedback" && (
+                  <div style={{ animation: "fadeIn 0.3s ease", maxWidth: "660px" }}>
+                    <div style={{ fontSize: "9px", letterSpacing: "3px", color: "#00ff4188", marginBottom: "18px" }}>
+                      ▸ TRANSMISSION FROM DEFAULT
+                    </div>
+
+                    {!feedback ? (
+                      <div style={{
+                        border: "1px solid #00ff4122", borderRadius: "3px",
+                        padding: "48px 24px", textAlign: "center", color: "#00ff4444"
+                      }}>
+                        <div style={{ fontSize: "36px", marginBottom: "14px" }}>◈</div>
+                        <div style={{ fontSize: "12px", letterSpacing: "3px", marginBottom: "8px" }}>
+                          NO SUBMISSION DETECTED
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#00ff4244" }}>
+                          Write code in the editor and submit for Default's analysis.
+                        </div>
+                        <button onClick={() => setTab("editor")} style={{
+                          marginTop: "20px", padding: "10px 22px",
+                          background: "transparent", color: "#00ff41",
+                          border: "1px solid #00ff4155", borderRadius: "2px",
+                          fontSize: "11px", letterSpacing: "1px"
+                        }}>GO TO EDITOR</button>
+                      </div>
+                    ) : (
+                      <div>
+                        <div style={{ display: "flex", gap: "14px", marginBottom: "20px" }}>
+                          <div style={{
+                            width: "42px", height: "42px",
+                            border: "1px solid #00ff41", borderRadius: "50%",
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            fontSize: "18px", flexShrink: 0,
+                            animation: "glow 2.5s infinite"
+                          }}>◈</div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: "10px", color: "#00ff4166", letterSpacing: "2px", marginBottom: "6px" }}>
+                              DEFAULT // ANALYSIS COMPLETE
+                            </div>
+                            <div style={{
+                              background: "rgba(0,255,65,0.04)",
+                              border: "1px solid #00ff4133",
+                              borderRadius: "3px", padding: "16px"
+                            }}>
+                              <p style={{
+                                margin: 0, lineHeight: 1.85,
+                                color: "#aaffaa", fontSize: "14px",
+                                whiteSpace: "pre-wrap"
+                              }}>
+                                <TypewriterText key={feedbackKey} text={feedback} speed={10} />
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{
+                          background: "rgba(0,0,0,0.5)",
+                          border: "1px solid #00ff4122",
+                          borderRadius: "3px", padding: "14px 16px", marginBottom: "18px"
+                        }}>
+                          <div style={{ fontSize: "9px", color: "#00ff4166", letterSpacing: "2px", marginBottom: "8px" }}>
+                            YOUR SUBMISSION
+                          </div>
+                          <pre style={{
+                            margin: 0, fontSize: "11px", color: "#00ff4199",
+                            whiteSpace: "pre-wrap", wordBreak: "break-word",
+                            lineHeight: 1.6, maxHeight: "160px", overflowY: "auto"
+                          }}>{code}</pre>
+                        </div>
+
+                        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                          <button onClick={() => setTab("editor")} style={{
+                            padding: "10px 18px", background: "transparent",
+                            color: "#00ff41", border: "1px solid #00ff4166",
+                            borderRadius: "2px", fontSize: "11px", letterSpacing: "1px"
+                          }}>REVISE CODE</button>
+                          {lessonIdx < lessons.length - 1 && (
+                            <button onClick={() => selectLesson(track, lessonIdx + 1)} style={{
+                              padding: "10px 18px", background: "#00ff41", color: "#000",
+                              border: "none", borderRadius: "2px", fontSize: "11px",
+                              fontWeight: "bold", letterSpacing: "1px"
+                            }}>NEXT LESSON ▶</button>
+                          )}
+                          {lessonIdx === lessons.length - 1 && (
+                            <div style={{
+                              padding: "10px 18px", color: "#ffd54f",
+                              border: "1px solid #ffd54f44", borderRadius: "2px",
+                              fontSize: "11px", letterSpacing: "1px"
+                            }}>✓ TRACK COMPLETE</div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    /* ─────────────────────────────── MOUNT ────────────────────────────────────── */
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
